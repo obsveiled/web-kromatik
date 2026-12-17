@@ -615,8 +615,17 @@
             <span id="bg-dim-badge" class="font-mono text-xs px-2 py-0.5 rounded border border-[#141418] bg-[#FAF8F4]">—</span>
           </div>
 
-          <div class="rounded-xl border-2 border-[#141418] bg-[#FAF8F4] overflow-hidden aspect-[3/4] w-full max-h-[420px] mx-auto flex items-center justify-center p-2">
+          <div class="rounded-xl border-2 border-[#141418] bg-[#FAF8F4] overflow-hidden aspect-[3/4] w-full max-h-[380px] mx-auto flex items-center justify-center p-2">
             <img id="palette-src-img" alt="Gambar referensi untuk ekstraksi warna" class="max-w-full max-h-full object-contain rounded-lg" />
+          </div>
+
+          <!-- Semua warna asli yang ada di dalam karakter -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[10px] font-bold uppercase text-[#5C5C68]">Warna Asli di Gambar</span>
+              <span id="char-color-count" class="font-mono text-[10px] text-[#5C5C68]">0 warna</span>
+            </div>
+            <div id="char-actual-colors" class="grid grid-cols-2 gap-1.5"></div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1618,7 +1627,7 @@
 
       const picks = [];
       for (const item of sorted) {
-        if (picks.length >= 8) break;
+        if (picks.length >= 10) break;
         const farEnough = picks.every(p => {
           const dh = Math.min(Math.abs(p.hsl.h - item.hsl.h), 360 - Math.abs(p.hsl.h - item.hsl.h));
           const dl = Math.abs(p.hsl.l - item.hsl.l);
@@ -1637,6 +1646,7 @@
         generatePalette();
         renderExtractedSwatches();
         renderCharacterCombos(picks);
+        renderActualCharacterColors(picks);
       }
     }
 
@@ -1742,6 +1752,39 @@
           showToast(`Combo "${cb.name}" diterapkan!`);
         });
         wrap.appendChild(card);
+      });
+    }
+
+
+    function renderActualCharacterColors(picks) {
+      const wrap = document.getElementById('char-actual-colors');
+      const countEl = document.getElementById('char-color-count');
+      if (!wrap) return;
+      const byArea = [...picks].sort((a, b) => b.count - a.count);
+      const totalCount = byArea.reduce((acc, p) => acc + p.count, 0) || 1;
+      if (countEl) countEl.textContent = `${byArea.length} warna`;
+      wrap.innerHTML = '';
+
+      byArea.forEach(item => {
+        const pct = Math.max(1, Math.round((item.count / totalCount) * 100));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'flex items-center gap-2 p-1.5 rounded-lg border-2 border-[#141418] bg-white hover:bg-[#FAF8F4] hover:-translate-y-0.5 transition text-left shadow-[2px_2px_0_#141418] cursor-pointer';
+        btn.title = `Copy ${item.hex} & jadikan hue utama`;
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-md border border-[#141418] shrink-0" style="background:${item.hex};"></span>
+          <span class="min-w-0 flex-1">
+            <span class="block font-mono text-[11px] font-bold leading-tight truncate">${item.hex}</span>
+            <span class="block font-mono text-[9px] text-[#5C5C68]">~${pct}% area</span>
+          </span>`;
+        btn.addEventListener('click', () => {
+          copyText(item.hex, `${item.hex} disalin & dipakai di roda warna!`);
+          state.baseHue = item.hsl.h;
+          state.baseSat = clamp(item.hsl.s, 35, 92);
+          state.baseLight = clamp(item.hsl.l, 32, 62);
+          generatePalette();
+        });
+        wrap.appendChild(btn);
       });
     }
 
