@@ -1440,13 +1440,17 @@
           let data = null;
           try { data = await res.json(); } catch (err) {}
           if (res.ok && data && data.url) {
+            let safeUrl = String(data.url);
+            if (/^http:\/\/.*railway\.app/i.test(safeUrl) || (location.protocol === 'https:' && safeUrl.startsWith('http://'))) {
+              safeUrl = safeUrl.replace(/^http:\/\//i, 'https://');
+            }
             out.innerHTML = `
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
                   <div class="font-display font-bold text-lg truncate">${data.filename || (plat.name + ' Siap Diunduh!')}</div>
                   <div class="font-mono text-xs text-[#5C5C68]">${fmtLabel}</div>
                 </div>
-                <a href="${data.url}" target="_blank" rel="noopener noreferrer" download class="studio-btn btn-primary px-5 py-2.5 text-sm shrink-0">Download File</a>
+                <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="studio-btn btn-primary px-5 py-2.5 text-sm shrink-0">Download File</a>
               </div>`;
             showToast('File siap diunduh!');
             return;
